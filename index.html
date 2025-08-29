@@ -1,0 +1,219 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yes/No Question Quiz</title>
+  <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Comic Neue', cursive;
+      text-align: center;
+      background: linear-gradient(to bottom right, #87CEEB, #FFB6C1);
+      padding: 20px;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .quiz-container {
+      max-width: 600px;
+      margin: 20px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+    }
+    .question {
+      margin: 15px 0;
+      font-size: 20px;
+      background: #f9f9f9;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    input[type="text"] {
+      width: 60px;
+      padding: 8px;
+      font-size: 16px;
+      font-family: 'Comic Neue', cursive;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      transition: border-color 0.3s, box-shadow 0.3s;
+      text-transform: lowercase;
+    }
+    input[type="text"]:focus {
+      border-color: #FF6F61;
+      box-shadow: 0 0 8px rgba(255, 111, 97, 0.5);
+      outline: none;
+    }
+    button {
+      padding: 12px 24px;
+      font-size: 18px;
+      font-family: 'Comic Neue', cursive;
+      background-color: #FF6F61;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.2s, background-color 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px;
+    }
+    button:hover {
+      background-color: #FF4F40;
+      transform: scale(1.05);
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 20px;
+    }
+    #result p {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .correct {
+      color: #2ECC71;
+      background: #E8F5E9;
+    }
+    .incorrect {
+      color: #E74C3C;
+      background: #FCE4EC;
+    }
+    h1 {
+      color: #333;
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+    p {
+      color: #555;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <h1>Yes/No Question Quiz 🚀</h1>
+    <p>Fill in the blank with "is," "am," "are," "do," or "does."</p>
+    <div id="quiz"></div>
+    <div id="buttons">
+      <button onclick="checkAnswer()">Submit Answer <span>🔄</span></button>
+      <button onclick="nextQuestion()" id="nextButton" style="display: none;">Next Question <span>🚀</span></button>
+    </div>
+    <div id="result"></div>
+    <p id="score">Score: 0/20</p>
+  </div>
+
+  <script>
+    const questions = [
+      { text: "___ the children happy to see your teacher?", answer: "are" },
+      { text: "___ Emma like to sing songs?", answer: "does" },
+      { text: "___ I late for class today?", answer: "am" },
+      { text: "___ the students play games after school?", answer: "do" },
+      { text: "___ the puppy in the house?", answer: "is" },
+      { text: "___ Jack know how to read?", answer: "does" },
+      { text: "___ the tourists ready for the trip?", answer: "are" },
+      { text: "___ the kids have a red ball?", answer: "do" },
+      { text: "___ the weather hot today?", answer: "is" },
+      { text: "___ Lily go to the park?", answer: "does" },
+      { text: "___ the neighbors friends with Sam?", answer: "are" },
+      { text: "___ Tom ride a bike to school?", answer: "does" },
+      { text: "___ I good at drawing?", answer: "am" },
+      { text: "___ the guests like to eat apples?", answer: "do" },
+      { text: "___ the kitten on the mat?", answer: "is" },
+      { text: "___ the teachers need more pencils?", answer: "do" },
+      { text: "___ Sarah a fast runner?", answer: "is" },
+      { text: "___ the boys want to watch TV?", answer: "do" },
+      { text: "___ the players tired after the game?", answer: "are" },
+      { text: "___ Max have a pet fish?", answer: "does" }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    function loadQuestion() {
+      const quizDiv = document.getElementById('quiz');
+      const question = questions[currentQuestionIndex];
+      quizDiv.innerHTML = `
+        <div class="question">
+          ${currentQuestionIndex + 1}. ${question.text} <input type="text" id="answer" maxlength="4">
+        </div>
+      `;
+      document.getElementById('result').innerHTML = '';
+      document.getElementById('nextButton').style.display = 'none';
+      document.getElementById('answer').focus();
+    }
+
+    function checkAnswer() {
+      const userAnswer = document.getElementById('answer').value.trim();
+      const correctAnswer = questions[currentQuestionIndex].answer;
+      const resultDiv = document.getElementById('result');
+      if (userAnswer.toLowerCase() === correctAnswer) {
+        score++;
+        resultDiv.innerHTML = `<p class="correct">Correct! 😊</p>`;
+      } else {
+        resultDiv.innerHTML = `<p class="incorrect">Wrong. The correct answer is "${correctAnswer}". ❌</p>`;
+      }
+      document.getElementById('score').innerText = `Score: ${score}/20`;
+      document.getElementById('nextButton').style.display = 'inline-flex';
+      document.getElementById('answer').disabled = true;
+    }
+
+    function nextQuestion() {
+      currentQuestionIndex++;
+      if (currentQuestionIndex < questions.length) {
+        loadQuestion();
+      } else {
+        const quizDiv = document.getElementById('quiz');
+        const buttonsDiv = document.getElementById('buttons');
+        quizDiv.innerHTML = '<p>Quiz Complete! 🎉</p>';
+        buttonsDiv.innerHTML = '';
+        document.getElementById('result').innerHTML = `<p>Your final score: ${score}/20</p>`;
+      }
+    }
+
+    window.onload = loadQuestion;
+  </script>
+</body>
+</html>
